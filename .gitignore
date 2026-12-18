@@ -1,0 +1,14 @@
+# Test and migration scratch output
+test-tmp/
+*.bak-*
+*.tmp
+
+# Local configuration that may contain credentials
+config.toml
+billion-context.json
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

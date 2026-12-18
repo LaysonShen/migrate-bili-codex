@@ -1,0 +1,5 @@
+# SHA-256 integrity manifest. This is a digest, not encryption.
+d8610ca63886d9590303b22fe20785d89478475be0b68ddfc45bce70338bba73  migrate-bili-codex.ps1
+6b46d51940dcdb4bb897d582fe3f8685167c4d6b493bc1c168c2049997ab3f6e  README.md
+a97ef48637e83c2dc18f0658649db220cbaf02dff514bcf5e63fec0aa3a984d2  LICENSE
+2df62aeea15b81b87b8ee921aab1cb65448c4340a4780e022d4493d59d803c50  THIRD_PARTY_NOTICES.md
