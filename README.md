@@ -2,9 +2,9 @@
 
 [中文](#中文) | [English](#english)
 
-一个用于把 **Codex → billion-context → CC Switch → OpenCode Go** 配置迁移到另一台设备的 PowerShell 脚本。
+一个用于把 **Codex → billion-context → CC Switch → Agent/API** 配置迁移到另一台设备的 PowerShell 脚本。CC Switch 可以转发任意 API 请求，OpenCode Go 只是当前示例上游。
 
-A PowerShell migration script for the **Codex → billion-context → CC Switch → OpenCode Go** setup.
+A PowerShell migration script for the **Codex → billion-context → CC Switch → Agent/API** setup. CC Switch can forward arbitrary API requests; OpenCode Go is only one example upstream.
 
 ---
 
@@ -12,14 +12,14 @@ A PowerShell migration script for the **Codex → billion-context → CC Switch 
 
 ### 这个仓库解决什么问题
 
-当前配置把 `bili`（billion-context）放在 Codex 和 CC Switch 之间，让上下文压缩先发生，再交给 CC Switch 做协议转换：
+当前配置把 `bili`（billion-context）放在 Codex 和 CC Switch 之间，让上下文压缩先发生，再交给 CC Switch 转发或做协议转换。脚本不会把上游限定为 OpenCode Go：
 
 ```text
 Codex
   └─ http://127.0.0.1:8787/bili/http://127.0.0.1:15721/v1
        └─ bili / billion-context :8787
             └─ CC Switch :15721
-                 └─ OpenCode Go
+                 └─ Agent / Model API（例如 OpenCode Go）
 ```
 
 `migrate-bili-codex.ps1` 会在新设备上：
@@ -54,7 +54,7 @@ Get-Content ./SHA256SUMS
 - Node.js 20+ 与 npm（需要安装或升级 bili 时）
 - 已安装的 Codex
 - 已安装并运行的 CC Switch
-- 目标设备上已经能正常调用 OpenCode Go
+- 目标设备上 CC Switch 已能访问你的 Agent/模型 API（例如 OpenCode Go）
 
 ### 迁移步骤
 
@@ -95,8 +95,9 @@ Get-Content ./SHA256SUMS
 | `-CCSwitchPort` | `15721` | CC Switch 本地端口 |
 | `-CCSwitchBaseUrl` | 空 | 直接指定 CC Switch 地址，优先于端口 |
 | `-ModelContext` | `200000` | bili 用于压缩判断的保守窗口 |
+| `-UpstreamProtocol` | `Auto` | `Auto`、`Responses`、`OpenAI`、`Anthropic`、`Google` |
 | `-ModelOutput` | `32000` | 输出预留 |
-| `-Models` | 见脚本 | 经过 CC Switch 的模型 ID |
+| `-Models` | 空 | 可选的模型 ID；为空时只写路由级窗口配置 |
 | `-CodexHome` | `~/.codex` | Codex 配置目录 |
 | `-BiliConfigPath` | XDG 配置路径 | bili JSON 配置 |
 | `-Startup` | `Auto` | `Auto`、`Windows`、`MacOS`、`Linux`、`None` |
@@ -177,14 +178,14 @@ pwsh -File ./migrate-bili-codex.ps1 -CodexHome D:\Agent\codex
 
 ### What this repository does
 
-This setup places `bili` (billion-context) between Codex and CC Switch so context compression happens before CC Switch performs protocol translation:
+This setup places `bili` (billion-context) between Codex and CC Switch so context compression happens before CC Switch forwards or translates the request. The upstream is not limited to OpenCode Go:
 
 ```text
 Codex
   └─ http://127.0.0.1:8787/bili/http://127.0.0.1:15721/v1
        └─ bili / billion-context :8787
             └─ CC Switch :15721
-                 └─ OpenCode Go
+                 └─ Agent / Model API (e.g. OpenCode Go)
 ```
 
 `migrate-bili-codex.ps1` performs these steps on a new device:
@@ -219,7 +220,7 @@ Get-Content ./SHA256SUMS
 - Node.js 20+ and npm when bili must be installed or upgraded
 - Codex installed
 - CC Switch installed and running
-- OpenCode Go already usable on the target device
+- CC Switch can already reach your Agent/model API on the target device (OpenCode Go in the example)
 
 ### Migration
 
@@ -260,8 +261,9 @@ Get-Content ./SHA256SUMS
 | `-CCSwitchPort` | `15721` | Local CC Switch port |
 | `-CCSwitchBaseUrl` | empty | Full CC Switch origin; overrides the port |
 | `-ModelContext` | `200000` | Conservative context window used for compression decisions |
+| `-UpstreamProtocol` | `Auto` | `Auto`, `Responses`, `OpenAI`, `Anthropic`, or `Google` |
 | `-ModelOutput` | `32000` | Output headroom |
-| `-Models` | See script | Model ids routed through CC Switch |
+| `-Models` | empty | Optional model ids; when empty only the route-level window is written |
 | `-CodexHome` | `~/.codex` | Codex configuration directory |
 | `-BiliConfigPath` | XDG config path | bili JSON configuration |
 | `-Startup` | `Auto` | `Auto`, `Windows`, `MacOS`, `Linux`, or `None` |
@@ -335,3 +337,5 @@ No third-party source code is vendored here. The migration workflow uses or conn
 ### License
 
 This repository is released under the MIT License. See [LICENSE](LICENSE).
+
+

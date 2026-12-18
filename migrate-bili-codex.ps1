@@ -28,11 +28,16 @@
     Conservative context window used by bili for compression. Default: 200000.
 
 .PARAMETER ModelOutput
-    Output headroom declared to bili for each model. Default: 32000.
+    Output headroom written for explicitly declared model overrides. Default: 32000.
 
 .PARAMETER Models
-    Model ids routed through CC Switch. Defaults match the setup this repository
-    was created from: subq-savant-1.4-free and deepseek-v4.1-flash.
+    Optional model ids to declare explicitly. When omitted, bili uses the
+    route-level context limit and leaves any existing per-model table alone.
+
+.PARAMETER UpstreamProtocol
+    Wire protocol expected by the CC Switch upstream: Auto, Responses, OpenAI,
+    Anthropic, or Google. Auto lets bili infer the protocol from the request
+    path and removes a protocol override previously written for this route.
 
 .PARAMETER CodexHome
     Codex home directory. Defaults to $env:CODEX_HOME or ~/.codex.
@@ -75,6 +80,9 @@
 
 .EXAMPLE
     pwsh -File ./migrate-bili-codex.ps1 -CodexHome /home/me/.codex -Startup Linux
+
+.EXAMPLE
+    pwsh -File ./migrate-bili-codex.ps1 -UpstreamProtocol Anthropic -Models claude-sonnet-4-5
 #>
 [CmdletBinding()]
 param(
@@ -86,13 +94,16 @@ param(
 
     [string]$CCSwitchBaseUrl,
 
+    [ValidateSet('Auto', 'Responses', 'OpenAI', 'Anthropic', 'Google')]
+    [string]$UpstreamProtocol = 'Auto',
+
     [ValidateRange(1024, 10000000)]
     [int]$ModelContext = 200000,
 
     [ValidateRange(1, 1000000)]
     [int]$ModelOutput = 32000,
 
-    [string[]]$Models = @('subq-savant-1.4-free', 'deepseek-v4.1-flash'),
+    [string[]]$Models = @(),
 
     [string]$CodexHome,
 
@@ -276,18 +287,32 @@ function Write-BiliConfiguration {
     }
     $route = $existing.providers[$routeKey]
 
-    $route.protocol = 'responses'
+    $protocolValue = switch ($UpstreamProtocol) {
+        'Responses' { 'responses' }
+        'OpenAI'    { 'openai' }
+        'Anthropic' { 'anthropic' }
+        'Google'    { 'google' }
+        default     { $null }
+    }
+    if ($protocolValue) {
+        $route.protocol = $protocolValue
+    } elseif ($route.ContainsKey('protocol')) {
+        $route.Remove('protocol')
+    }
 
-    if (-not $route.ContainsKey('models') -or $null -eq $route.models) { $route.models = @{} }
-    foreach ($model in $Models) {
-        if ([string]::IsNullOrWhiteSpace($model)) { continue }
-        $route.models[$model.Trim()] = @{
-            context = $ModelContext
-            output  = $ModelOutput
+    $modelList = @($Models | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() } | Select-Object -Unique)
+    if ($modelList.Count -gt 0) {
+        if (-not $route.ContainsKey('models') -or $null -eq $route.models) { $route.models = @{} }
+        foreach ($model in $modelList) {
+            $route.models[$model] = @{
+                context = $ModelContext
+                output  = $ModelOutput
+            }
         }
     }
 
     if (-not $route.ContainsKey('compress') -or $null -eq $route.compress) { $route.compress = @{} }
+    $route.compress.modelContextLimit = $ModelContext
     $route.compress.maxContextLimit = '75%'
     $route.compress.emergencyThresholdPercent = '95%'
     $route.compress.preserveRecentTokens = 40000
@@ -524,9 +549,9 @@ function Test-CCSwitchReachable {
     $uri = "$($CCSwitchBaseUrl.TrimEnd('/'))/v1/models"
     try {
         Invoke-RestMethod -Uri $uri -TimeoutSec 5 | Out-Null
-        Write-Ok "CC Switch is reachable at $CCSwitchBaseUrl"
+        Write-Ok "CC Switch responded to the /v1/models probe at $CCSwitchBaseUrl"
     } catch {
-        Write-Warn2 "CC Switch is not reachable at $CCSwitchBaseUrl. Start it before using Codex. ($($_.Exception.Message))"
+        Write-Warn2 "CC Switch did not answer /v1/models at $CCSwitchBaseUrl. This is not fatal because a gateway may expose different API paths. ($($_.Exception.Message))"
     }
 }
 
@@ -564,7 +589,7 @@ if ($Startup -eq 'Auto') { $Startup = $platform }
 Write-Step "Platform: $platform"
 Write-Note "Codex home: $CodexHome"
 Write-Note "bili config: $BiliConfigPath"
-Write-Note "Proxy chain: Codex -> $BiliBaseUrl -> $CCSwitchBaseUrl -> OpenCode Go"
+Write-Note "Proxy chain: Codex -> $BiliBaseUrl -> $CCSwitchBaseUrl -> Agent/API upstream"
 
 $script:BiliPath = Ensure-Bili
 Write-Ok "bili: $script:BiliPath"
@@ -587,5 +612,7 @@ if (-not $NoStart) {
 
 Write-Step 'Migration complete'
 Write-Note "Startup: $startupResult"
-Write-Note "OpenCode Go remains configured through CC Switch; no credentials were copied."
+Write-Note "The upstream Agent/API remains configured through CC Switch; no credentials were copied."
 Write-Note "Restart Codex or open a new thread so the new provider base_url is loaded."
+
+

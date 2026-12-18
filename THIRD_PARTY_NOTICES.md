@@ -29,13 +29,13 @@ should retain this attribution and the upstream license notices.
 ## CC Switch
 
 - Repository: https://github.com/farion1231/cc-switch
-- Purpose: Local provider switch and protocol-translation gateway.
+- Purpose: Local provider switch and API forwarding/protocol-translation gateway. The upstream may be OpenCode Go or another Agent/model API.
 - License: See the upstream repository's LICENSE file.
 
 ## OpenCode
 
 - Repository: https://github.com/anomalyco/opencode
-- Service used in this setup: OpenCode Go.
+- Service used in the example setup: OpenCode Go.
 - Purpose: Upstream model service reached through CC Switch.
 - License: See the upstream repository's LICENSE file.
 
@@ -45,3 +45,4 @@ should retain this attribution and the upstream license notices.
 - PowerShell: https://github.com/PowerShell/PowerShell
 
 These are runtime prerequisites and are not bundled in this repository.
+
