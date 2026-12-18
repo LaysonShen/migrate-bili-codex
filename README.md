@@ -94,7 +94,7 @@ Get-Content ./SHA256SUMS
 | `-BiliPort` | `8787` | bili 本地端口 |
 | `-CCSwitchPort` | `15721` | CC Switch 本地端口 |
 | `-CCSwitchBaseUrl` | 空 | 直接指定 CC Switch 地址，优先于端口 |
-| `-ModelContext` | `200000` | bili 用于压缩判断的保守窗口 |
+| `-ModelContext` | `800000` | bili 用于压缩判断的保守窗口 |
 | `-UpstreamProtocol` | `Auto` | `Auto`、`Responses`、`OpenAI`、`Anthropic`、`Google` |
 | `-ModelOutput` | `32000` | 输出预留 |
 | `-Models` | 空 | 可选的模型 ID；为空时只写路由级窗口配置 |
@@ -260,7 +260,7 @@ Get-Content ./SHA256SUMS
 | `-BiliPort` | `8787` | Local bili port |
 | `-CCSwitchPort` | `15721` | Local CC Switch port |
 | `-CCSwitchBaseUrl` | empty | Full CC Switch origin; overrides the port |
-| `-ModelContext` | `200000` | Conservative context window used for compression decisions |
+| `-ModelContext` | `800000` | Conservative context window used for compression decisions |
 | `-UpstreamProtocol` | `Auto` | `Auto`, `Responses`, `OpenAI`, `Anthropic`, or `Google` |
 | `-ModelOutput` | `32000` | Output headroom |
 | `-Models` | empty | Optional model ids; when empty only the route-level window is written |
@@ -337,5 +337,6 @@ No third-party source code is vendored here. The migration workflow uses or conn
 ### License
 
 This repository is released under the MIT License. See [LICENSE](LICENSE).
+
 
 

@@ -25,7 +25,7 @@
     Full CC Switch origin. Overrides CCSwitchPort when supplied.
 
 .PARAMETER ModelContext
-    Conservative context window used by bili for compression. Default: 200000.
+    Conservative context window used by bili for compression. Default: 800000.
 
 .PARAMETER ModelOutput
     Output headroom written for explicitly declared model overrides. Default: 32000.
@@ -98,7 +98,7 @@ param(
     [string]$UpstreamProtocol = 'Auto',
 
     [ValidateRange(1024, 10000000)]
-    [int]$ModelContext = 200000,
+    [int]$ModelContext = 800000,
 
     [ValidateRange(1, 1000000)]
     [int]$ModelOutput = 32000,
@@ -313,14 +313,14 @@ function Write-BiliConfiguration {
 
     if (-not $route.ContainsKey('compress') -or $null -eq $route.compress) { $route.compress = @{} }
     $route.compress.modelContextLimit = $ModelContext
-    $route.compress.maxContextLimit = '75%'
-    $route.compress.emergencyThresholdPercent = '95%'
-    $route.compress.preserveRecentTokens = 40000
+    $route.compress.maxContextLimit = '80%'
+    $route.compress.emergencyThresholdPercent = '92%'
+    $route.compress.preserveRecentTokens = 60000
 
     if (-not $existing.ContainsKey('compress') -or $null -eq $existing.compress) { $existing.compress = @{} }
     $existing.compress.nudgeGrowthTokens = 30000
-    $existing.compress.maxContextLimit = '75%'
-    $existing.compress.emergencyThresholdPercent = '95%'
+    $existing.compress.maxContextLimit = '80%'
+    $existing.compress.emergencyThresholdPercent = '92%'
 
     if (-not $existing.ContainsKey('codexCompact')) { $existing.codexCompact = 'intercept' }
 
@@ -614,5 +614,6 @@ Write-Step 'Migration complete'
 Write-Note "Startup: $startupResult"
 Write-Note "The upstream Agent/API remains configured through CC Switch; no credentials were copied."
 Write-Note "Restart Codex or open a new thread so the new provider base_url is loaded."
+
 
 
