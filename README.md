@@ -127,7 +127,7 @@ pwsh -File ./migrate-bili-codex.ps1 -CodexHome D:\Agent\codex
 - **macOS**：`~/Library/LaunchAgents/io.github.laysonshen.migrate-bili-codex.plist`；
 - **Linux**：`~/.config/systemd/user/billion-context-proxy.service`，使用 `systemctl --user`。
 
-启动器会先检查 `http://127.0.0.1:8787/__bili/health`，已经运行时不重复启动。
+启动器会先检查 `http://127.0.0.1:8787/__bili/health`，已经运行时不重复启动。bili 进程退出后，监督循环会自动重启；短时间反复退出时采用 5–60 秒退避。日志写入 bili 配置目录下的 `supervisor.log`。该逻辑只处理进程退出；如果进程仍存活但事件循环卡死，仍需要重启 bili 或增加外部健康看门狗。
 
 ### 回滚
 
@@ -293,7 +293,7 @@ The script registers a per-user startup entry:
 - **macOS**: `~/Library/LaunchAgents/io.github.laysonshen.migrate-bili-codex.plist`;
 - **Linux**: `~/.config/systemd/user/billion-context-proxy.service` via `systemctl --user`.
 
-The launcher checks `http://127.0.0.1:8787/__bili/health` first and does not start a duplicate instance.
+The launcher checks `http://127.0.0.1:8787/__bili/health` first and does not start a duplicate instance. If bili exits, a supervisor loop restarts it with 5–60 second backoff after repeated short runs. Its log is `supervisor.log` in the bili config directory. This only handles process exit; a live but event-loop-stalled process still needs a restart or an external health watchdog.
 
 ### Rollback
 
